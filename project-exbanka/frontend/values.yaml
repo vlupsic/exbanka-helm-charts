@@ -1,0 +1,50 @@
+image: ghcr.io/raf-si-2025/exbanka-1-frontend
+imageTag: latest
+replicas: 1
+port: 80
+
+resources:
+  requests:
+    cpu: "50m"
+    memory: "64Mi"
+  limits:
+    cpu: "200m"
+    memory: "128Mi"
+
+vpa:
+  enabled: true
+  updateMode: "Auto"
+
+# Rewrite the API base URL baked into the prebuilt SPA at serve time (nginx
+# sub_filter), so the deployed frontend calls our cluster instead of the
+# upstream default backend. The presets reference a single base-URL constant,
+# so rewriting `from` -> `to` fixes all of /instance1, /instance2, /instance3.
+backendRewrite:
+  enabled: true
+  from: "https://exbanka.example.com"
+  fromHttp: "http://exbanka.example.com"
+  to: "https://exbanka.vlupsic.dev"
+
+# keel auto-update (polls GHCR for new :latest digests and redeploys)
+keel:
+  enabled: true
+  policy: force
+  trigger: poll
+  pollSchedule: "@every 1m"
+  matchTag: true
+
+global:
+  imagePullPolicy: Always
+  forceRollout: ""
+  imagePullSecrets:
+    - ghcr-secret
+
+# ---------------------------------------------------------------------------
+# Kubernetes Ingress (nginx-ingress controller)
+# ---------------------------------------------------------------------------
+ingress:
+  enabled: true
+  className: nginx
+  host: ""         # leave empty to match all hosts, or set e.g. mybank.example.com
+  annotations: {}
+  tls: []          # e.g. [{hosts: [mybank.example.com], secretName: tls-secret}]

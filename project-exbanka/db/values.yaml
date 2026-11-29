@@ -1,0 +1,34 @@
+image: postgres:17-alpine
+
+# Persistent storage for the consolidated postgres-shared volume (all DBs live
+# on one PVC). Standard SSD (managed-csi) is the cheapest managed disk. 8Gi is
+# required because the seeder fills stockdb (5y of daily price history) to
+# ~1.3GB; 2Gi fills up and Postgres crash-loops on WAL recovery (no space left
+# on device). 8Gi bills at Azure's E2 tier (~$0.68/mo). Survives `az aks stop`.
+storage:
+  className: managed-csi
+  size: 8Gi
+
+instances:
+  user-db:
+    dbName: user_db
+  auth-db:
+    dbName: auth_db
+  client-db:
+    dbName: clientdb
+  account-db:
+    dbName: accountdb
+  card-db:
+    dbName: carddb
+  transaction-db:
+    dbName: transactiondb
+  credit-db:
+    dbName: creditdb
+  exchange-db:
+    dbName: exchangedb
+  stock-db:
+    dbName: stockdb
+  verification-db:
+    dbName: verificationdb
+  notification-db:
+    dbName: notification_db

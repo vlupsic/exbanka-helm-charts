@@ -1,0 +1,40 @@
+{{- if .Values.backendRewrite.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-nginx-rewrite
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: frontend
+data:
+  default.conf: |
+    server {
+        listen {{ .Values.port }};
+        root /usr/share/nginx/html;
+        index index.html;
+
+        # Rewrite the hardcoded API base URL baked into the prebuilt SPA so
+        # requests hit our cluster instead of the upstream default backend.
+        sub_filter '{{ .Values.backendRewrite.from }}' '{{ .Values.backendRewrite.to }}';
+        sub_filter '{{ .Values.backendRewrite.fromHttp }}' '{{ .Values.backendRewrite.to }}';
+        sub_filter_once off;
+        sub_filter_types application/javascript text/javascript application/json text/html;
+
+        # SPA fallback — all routes serve index.html
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+
+        # Long cache for immutable media assets
+        location ~* \.(png|jpg|jpeg|gif|ico|svg|woff2?)$ {
+            expires 1y;
+            add_header Cache-Control "public, immutable";
+        }
+
+        # Short cache for JS/CSS so a backend-URL change propagates quickly
+        location ~* \.(js|css)$ {
+            expires 5m;
+            add_header Cache-Control "public, must-revalidate";
+        }
+    }
+{{- end }}
